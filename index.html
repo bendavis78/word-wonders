@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Word wonders</title>
+<meta name="claude:search" content="A word puzzle game in the style of Wordscapes and Words of Wonders. Swipe across a wheel of letters to spell words that fill a crossword, over illustrated travel-poster scenes of Giza, Chichén Itzá, the Great Wall, Petra, the Taj Mahal and Stonehenge. 36 levels, a daily puzzle, bonus words, coins and hints.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--tile:#b3271e;--ink:#43190f;--paper:#fff3da;--deep:#5f2b1b;--soft:color-mix(in srgb,var(--ink) 14%,var(--paper));--ease:cubic-bezier(.3,1.5,.5,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:500 16px/1.45 Jost,Futura,"Century Gothic",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--paper)}
+svg{display:block}
+.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#scene,#scene svg{position:fixed;inset:0;width:100%;height:100%}
+#scene::after{content:"";position:fixed;inset:0;background:var(--ink);opacity:.4;transition:opacity .9s .2s}
+.done #scene::after{opacity:0}
+#app{position:relative;height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);user-select:none;-webkit-user-select:none}
+
+header{display:flex;gap:8px;align-items:center;padding:12px 16px 6px}
+header button,.coins{height:44px;border-radius:22px;background:var(--paper);display:flex;align-items:center;justify-content:center;gap:7px;font-weight:700;flex:none}
+header button{min-width:44px}
+#place{padding:0 16px 0 12px;flex:0 1 auto;white-space:nowrap}
+#place b{overflow:hidden;text-overflow:ellipsis}
+.coins{padding:0 14px 0 10px;margin-left:auto;font-variant-numeric:tabular-nums}
+.coin{width:20px;height:20px;border-radius:50%;background:#f3b229;border:3px solid #c97f12;flex:none;display:inline-block}
+
+#board{display:grid;place-items:center;padding:6px 16px;overflow:hidden}
+#grid{position:relative}
+.cell{position:absolute;display:grid;place-items:center;border-radius:14%;background:var(--paper);color:transparent;font-weight:700;line-height:1;text-transform:uppercase;box-shadow:0 2px 0 rgb(0 0 0/.28);transition:background .25s,color .25s}
+.cell.hint{color:var(--ink)}
+.cell.on{background:var(--tile);color:#fff}
+.cell.pop{animation:pop .42s var(--ease) backwards}
+.cell.again{animation:nod .4s}
+.aim .cell:not(.on,.hint){cursor:crosshair;box-shadow:0 0 0 3px var(--tile)}
+.done .cell{animation:fly .7s ease-in forwards}
+@keyframes pop{0%{transform:scale(.4)}}
+@keyframes nod{30%{transform:scale(1.14)}60%{transform:scale(.95)}}
+@keyframes fly{to{transform:translateY(-60px) scale(.3);opacity:0}}
+
+#play{padding:0 16px 18px;display:grid;justify-items:center;gap:8px;transition:opacity .3s}
+.done #play{opacity:0;pointer-events:none}
+#line{height:44px;display:grid;place-items:center}
+#line>*{grid-area:1/1}
+#word{min-width:44px;height:42px;padding:0 18px;border-radius:21px;background:var(--tile);color:#fff;font-weight:700;font-size:23px;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+#word:empty{visibility:hidden}
+#word.no{animation:shake .35s}
+#word .ico{width:20px;height:20px;stroke-width:3.2}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+#toast{background:var(--paper);padding:7px 16px;border-radius:18px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;line-height:1.25}
+#toast.show{opacity:1}
+#deck{display:grid;grid-template-columns:52px auto 52px;gap:clamp(8px,3vw,26px);align-items:stretch;justify-content:center}
+.side{display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.tool{width:52px;height:52px;border-radius:50%;background:var(--paper);display:grid;place-items:center;position:relative;transition:transform .12s}
+.tool:active{transform:scale(.92)}
+.tool[aria-pressed=true]{background:var(--tile);color:#fff}
+.tool i{position:absolute;bottom:-9px;font:700 13px/18px Jost,sans-serif;background:var(--deep);color:#fff;border-radius:9px;padding:0 8px}
+#wheel{--d:min(64vw - 24px,37vh,310px);position:relative;width:var(--d);height:var(--d);border-radius:50%;background:color-mix(in srgb,var(--paper) 93%,transparent);touch-action:none;box-shadow:0 5px 0 rgb(0 0 0/.22)}
+#wheel svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#trail{fill:none;stroke:var(--tile);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.let{position:absolute;left:50%;top:50%;width:27%;height:27%;margin:-13.5%;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:calc(var(--d)*.165);line-height:1;text-transform:uppercase;transition:transform .35s cubic-bezier(.4,1.3,.6,1),background .1s,color .1s;touch-action:none}
+.let.sel{background:var(--tile);color:#fff}
+
+#win{position:fixed;inset:auto 0 0;display:grid;justify-items:center;padding:16px;pointer-events:none}
+#win>div{pointer-events:auto;width:min(100%,460px);background:var(--paper);border-radius:20px;padding:22px 24px 24px;text-align:center;animation:rise .5s .45s cubic-bezier(.2,.9,.3,1) backwards}
+@keyframes rise{from{transform:translateY(120%)}}
+#win h2{margin:0 0 6px;font-size:32px;line-height:1.05;font-weight:800}
+#win p{margin:0 0 14px;font-size:17px;text-wrap:pretty}
+#win .got{display:flex;gap:7px;align-items:center;justify-content:center;font-weight:700}
+.go{background:var(--tile);color:#fff;font-weight:700;font-size:18px;min-height:50px;padding:0 28px;border-radius:25px}
+[hidden]{display:none!important}
+
+dialog{width:min(100% - 24px,860px);max-width:none;max-height:calc(100% - 24px);border:0;border-radius:22px;padding:0 20px 24px;background:var(--paper);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+dialog h2{margin:0;font-size:32px;line-height:1.05;font-weight:800;flex:1}
+.top{position:sticky;top:0;z-index:2;background:var(--paper);display:flex;align-items:center;gap:8px;padding:16px 0 12px}
+.x{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft)}
+#today{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:var(--deep);color:#fff;border-radius:16px;padding:14px 18px;margin-bottom:18px}
+#today b{display:block;font-size:19px;line-height:1.2}
+#today span{flex:1}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:20px 16px}
+.pic{aspect-ratio:8/5;border-radius:12px;overflow:hidden;position:relative;background:var(--soft)}
+.pic svg{width:100%;height:100%}
+.shut .pic>svg:first-child{filter:grayscale(1) brightness(1.1);opacity:.4}
+.pic .ico{position:absolute;inset:0;margin:auto;width:34px;height:34px}
+#cards h3{margin:8px 0 6px;font-size:19px;line-height:1.2;display:flex;justify-content:space-between;gap:8px}
+#cards h3 small{font-weight:500;font-size:15px}
+.lv{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.lv button{height:44px;border-radius:10px;font-weight:700;background:var(--soft)}
+.lv .ok{background:var(--deep);color:#fff}
+.lv .now{background:var(--tile);color:#fff}
+.lv :disabled{opacity:.45;cursor:default}
+#found{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:14px 0 0;list-style:none}
+#found li{background:var(--soft);border-radius:8px;padding:4px 12px;font-weight:600;text-transform:capitalize}
+#bonusBox p,#helpBox p{margin:0 0 10px;max-width:60ch}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@media(min-width:760px) and (min-aspect-ratio:11/10){
+  #app{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}
+  header{grid-column:1/-1;padding:16px 24px 6px}
+  #board{padding:10px 24px 24px}
+  #play{align-content:center;padding-bottom:24px}
+  #wheel{--d:min(56vh,34vw - 60px,380px)}
+}
+@media(max-width:380px){#place{padding:0 12px 0 10px}header{gap:6px}.coins{padding:0 11px 0 8px}}
+@media(max-height:560px){.tool{width:44px;height:44px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<main id="app">
+  <header>
+    <button id="place" aria-label="Open the map"><svg class="ico"><path d="M9 4L3 6.500V20l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"/></svg><b></b></button>
+    <span class="coins"><i class="coin"></i><span id="coins">0</span><span class="sr">coins</span></span>
+    <button id="mute" aria-label="Sound"></button>
+  </header>
+  <section id="board" aria-label="Crossword"><div id="grid"></div></section>
+  <section id="play" aria-label="Letters">
+    <div id="line"><button id="word" aria-label="Enter word"></button><div id="toast" role="status"></div></div>
+    <div id="deck">
+      <div class="side">
+        <button class="tool" id="shuffle" aria-label="Shuffle letters"><svg class="ico"><path d="M3 7h3.500c5 0 6 10 11 10H21M3 17h3.500c2 0 3.300-1.600 4.400-3.500M13.500 9.500C14.500 8 15.700 7 17.500 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
+        <button class="tool" id="bonus" aria-label="Bonus words"><svg class="ico"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/></svg><i id="nb">0</i></button>
+      </div>
+      <div id="wheel"><svg viewBox="0 0 100 100"><path id="trail"/></svg></div>
+      <div class="side">
+        <button class="tool" id="hint" aria-label="Reveal a random letter for 25 coins"><svg class="ico"><path d="M9 18h6M10 21h4M8.500 15c0-2-2.500-3-2.500-6.500a6 6 0 0 1 12 0c0 3.500-2.500 4.500-2.500 6.500z"/></svg><i>25</i></button>
+        <button class="tool" id="aim" aria-pressed="false" aria-label="Choose a square to reveal for 50 coins"><svg class="ico"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><i>50</i></button>
+      </div>
+    </div>
+  </section>
+</main>
+<section id="win" hidden aria-live="polite"><div><h2></h2><p></p><p class="got"></p><button class="go" id="next">Next level</button></div></section>
+
+<dialog id="mapBox" aria-label="Map"><div class="top"><h2>Your journey</h2><claude-share></claude-share><button id="help" class="x" aria-label="How to play"><svg class="ico"><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.200-1.500 2.300M12 18.500v.1"/></svg></button><button class="x" aria-label="Close"><svg class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <button id="today"><svg class="ico"><rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 2.500V7M16 2.500V7"/></svg><span><b>Daily puzzle</b><span id="tinfo"></span></span></button>
+  <div id="cards"></div></dialog>
+<dialog id="bonusBox" aria-label="Bonus words"><div class="top"><h2>Bonus words</h2><button class="x" aria-label="Close"><svg class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p id="binfo"></p><ul id="found"></ul></dialog>
+<dialog id="helpBox" aria-label="How to play"><div class="top"><h2>How to play</h2><button class="x" aria-label="Close"><svg class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p>Swipe across the letters to spell a word. If it belongs in the crossword, it drops into place. Fill every square to finish the level.</p>
+  <p>You can also tap letters one by one and then tap the word to enter it, or type and press Enter. Space shuffles.</p>
+  <p>Words have three letters or more. A real word that isn’t in the crossword is a bonus word, worth 5 coins.</p>
+  <p>Spend 25 coins on the bulb to reveal a random letter, or 50 on the target to choose the square yourself.</p></dialog>
+<script src="levels.js"></script>
+<script src="scenes.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
